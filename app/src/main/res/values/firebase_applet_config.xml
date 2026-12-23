@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-smartvis-c026e0aa-0b0f-4600-bb9d-8e572bcc053e</string>
+    <string name="recaptcha_site_key" translatable="false">6Ld78k4uAAAAAN7UkvoCZCuGqkhMyYONmL37chUQ</string>
+</resources>

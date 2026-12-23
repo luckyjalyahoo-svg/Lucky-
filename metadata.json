@@ -1,0 +1,6 @@
+{
+  "name": "Smart Vision AI",
+  "description": "AI Knowledge Scanner that identifies objects, plants, animals, products, and technology via live camera or gallery with detailed bilingual explanations, voice playback, scan history, and follow-up Q&A.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

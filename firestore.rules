@@ -1,0 +1,132 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBoundedStringList(value, maxItems) {
+      return value is list &&
+             value.size() <= maxItems &&
+             (value.size() == 0 || (value[0] is string && value[0].size() <= 500));
+    }
+
+    function isValidCategory(category) {
+      return category is string && category in ['Object', 'Product', 'Plant', 'Animal', 'Technology'];
+    }
+
+    function isValidLanguage(language) {
+      return language is string && language in ['en', 'hi'];
+    }
+
+    function isValidScanRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.objectName is string && data.objectName.size() >= 1 && data.objectName.size() <= 160 &&
+             isValidCategory(data.category) &&
+             data.confidence is string && data.confidence.size() >= 1 && data.confidence.size() <= 40 &&
+             isValidLanguage(data.language) &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1000 &&
+             data.scienceExplanation is string && data.scienceExplanation.size() <= 4000 &&
+             data.technologyDetails is string && data.technologyDetails.size() <= 4000 &&
+             data.historyOrigin is string && data.historyOrigin.size() <= 4000 &&
+             isBoundedStringList(data.usesList, 12) &&
+             isBoundedStringList(data.advantagesList, 12) &&
+             isBoundedStringList(data.disadvantagesList, 12) &&
+             isBoundedStringList(data.positiveEffects, 12) &&
+             isBoundedStringList(data.negativeEffects, 12) &&
+             data.pinned is bool &&
+             (!('localImagePath' in data) || (data.localImagePath is string && data.localImagePath.size() <= 300)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFollowUpMessage(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.role is string && data.role in ['user', 'model'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 6000 &&
+             isValidLanguage(data.language) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId}/scans/{scanId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(scanId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(scanId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'objectName', 'category', 'confidence', 'language',
+                         'summary', 'scienceExplanation', 'technologyDetails', 'historyOrigin',
+                         'usesList', 'advantagesList', 'disadvantagesList',
+                         'positiveEffects', 'negativeEffects', 'pinned',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'objectName', 'category', 'confidence', 'language',
+                         'summary', 'scienceExplanation', 'technologyDetails', 'historyOrigin',
+                         'usesList', 'advantagesList', 'disadvantagesList',
+                         'positiveEffects', 'negativeEffects', 'pinned', 'localImagePath',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidScanRecord(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(scanId) &&
+                       isValidScanRecord(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Toggle pin state
+                         incoming().diff(existing()).affectedKeys().hasOnly(['pinned', 'updatedAt']) ||
+                         // Action 2: Translate / update explanation in another language
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'objectName', 'category', 'confidence', 'language',
+                           'summary', 'scienceExplanation', 'technologyDetails', 'historyOrigin',
+                           'usesList', 'advantagesList', 'disadvantagesList',
+                           'positiveEffects', 'negativeEffects', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(scanId);
+
+      match /messages/{messageId} {
+        allow list: if isOwner(userId) && isValidId(scanId);
+        allow get: if isOwner(userId) && isValidId(scanId) && isValidId(messageId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(scanId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['userId', 'role', 'text', 'language', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'role', 'text', 'language', 'createdAt']) &&
+                         isValidFollowUpMessage(incoming(), userId) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/scans/$(scanId));
+
+        // Messages are append-only; allow delete by owner for scan cleanup
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(scanId) && isValidId(messageId);
+      }
+    }
+  }
+}

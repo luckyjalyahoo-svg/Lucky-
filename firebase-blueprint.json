@@ -1,0 +1,147 @@
+{
+  "entities": {
+    "ScanRecord": {
+      "title": "ScanRecord",
+      "description": "An AI Vision scan result with detailed multilingual educational explanations and pin status.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "objectName": {
+          "type": "string",
+          "description": "Identified object, product, plant, animal, or technology name."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Object", "Product", "Plant", "Animal", "Technology"],
+          "description": "High-level classification category."
+        },
+        "confidence": {
+          "type": "string",
+          "description": "Qualitative confidence label such as High, Medium, or Low."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "hi"],
+          "description": "Language code of the explanation (English or Hindi)."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Concise beginner-friendly overview of the scanned item."
+        },
+        "scienceExplanation": {
+          "type": "string",
+          "description": "Scientific principles, biology, chemistry, or physics behind the item."
+        },
+        "technologyDetails": {
+          "type": "string",
+          "description": "Engineering, materials, manufacturing, or technology details."
+        },
+        "historyOrigin": {
+          "type": "string",
+          "description": "Historical background, discovery, evolution, or origin."
+        },
+        "usesList": {
+          "type": "array",
+          "description": "Bounded list of practical uses and applications (max 12 items)."
+        },
+        "advantagesList": {
+          "type": "array",
+          "description": "Bounded list of key advantages (max 12 items)."
+        },
+        "disadvantagesList": {
+          "type": "array",
+          "description": "Bounded list of key disadvantages or limitations (max 12 items)."
+        },
+        "positiveEffects": {
+          "type": "array",
+          "description": "Bounded list of positive societal or environmental effects (max 12 items)."
+        },
+        "negativeEffects": {
+          "type": "array",
+          "description": "Bounded list of negative societal or environmental effects (max 12 items)."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Whether the user pinned/saved this scan as important."
+        },
+        "localImagePath": {
+          "type": "string",
+          "description": "Optional device-local file path to the compressed scan thumbnail."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp; clients must write FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp; clients must write FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "objectName",
+        "category",
+        "confidence",
+        "language",
+        "summary",
+        "scienceExplanation",
+        "technologyDetails",
+        "historyOrigin",
+        "usesList",
+        "advantagesList",
+        "disadvantagesList",
+        "positiveEffects",
+        "negativeEffects",
+        "pinned",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FollowUpMessage": {
+      "title": "FollowUpMessage",
+      "description": "A follow-up AI Q&A message belonging to a specific scan record.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "model"],
+          "description": "Message author role."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message text content."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "hi"],
+          "description": "Language code of the message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp; clients must write FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "role", "text", "language", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/scans/{scanId}": {
+      "schema": { "$ref": "#/entities/ScanRecord" },
+      "description": "User-isolated collection of AI knowledge scan results."
+    },
+    "/users/{userId}/scans/{scanId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/FollowUpMessage" },
+      "description": "User-isolated follow-up Q&A messages for a specific scan."
+    }
+  }
+}
